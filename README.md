@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-A responsive live cricket score and fan-engagement demo. It runs on Node.js 22+ using built-in HTTP, SQLite, and crypto APIs. No third-party packages are required.
+A responsive live cricket score and fan-engagement demo. It runs on Node.js 22+ using built-in HTTP, SQLite, and crypto APIs. No third-party packages are required. An optional OpenAI-compatible AI endpoint can be configured with `AI_CHAT_COMPLETIONS_URL`, `AI_API_KEY`, and `AI_MODEL`.
 
 ## Run locally
 
@@ -44,7 +44,7 @@ Known limitations: SQLite is single-instance storage; use a persistent Railway v
 
 Run `npm test`. Results are recorded after local verification during this project task.
 
-Verified locally on 2026-12-27: `node --check server.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 1 test passed, 0 failed.
+Verified locally on 2026-12-27: `node --check server.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 1 integration test passed, 0 failed. Coverage includes health, signup/login, role enforcement, predictions, chat moderation/rate limit, grounded Q&A, two-client WebSocket delivery, ordered replay, and reconnect sequence.
 
 
 
