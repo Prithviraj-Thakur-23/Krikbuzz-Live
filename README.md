@@ -44,7 +44,8 @@ Known limitations: SQLite is single-instance storage; use a persistent Railway v
 
 Run `npm test`. Results are recorded after local verification during this project task.
 
-Verified locally on 2026-12-27: `node --check server.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 1 integration test passed, 0 failed. Coverage includes health, signup/login, role enforcement, predictions, chat moderation/rate limit, grounded Q&A, two-client WebSocket delivery, ordered replay, and reconnect sequence.
+Verified locally on 2026-12-27: `node --check server.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 2 integration tests passed, 0 failed. Coverage includes health, signup/login, role enforcement, predictions, chat moderation/rate limit, grounded Q&A, two-client WebSocket delivery, ordered replay, reconnect sequence, and demo-data correction. Coverage includes health, signup/login, role enforcement, predictions, chat moderation/rate limit, grounded Q&A, two-client WebSocket delivery, ordered replay, and reconnect sequence.
+
 
 
 
