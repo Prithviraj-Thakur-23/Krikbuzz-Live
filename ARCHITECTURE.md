@@ -6,6 +6,8 @@ Browser (HTML/CSS/JS)
 Node.js server (one process)
   | built-in node:sqlite
 SQLite database (file; mount a Railway volume for persistence)
+  |
+  +-- SportScore REST API (server-side, shared 60-second cache)
 ```
 
 ## Data model
@@ -16,9 +18,13 @@ SQLite database (file; mount a Railway volume for persistence)
 
 One guarded interval starts when the server starts. It writes each simulated delivery to SQLite before broadcasting a `type: ball` event. A connecting socket synchronously reads rows with `seq > since` in ascending order before the event loop can run the next simulator tick, then joins the same broadcast set. This keeps the single-process replay-to-live handoff ordered. Reconnect uses the client's last sequence. This design requires one server replica; multi-instance fan-out needs shared sequencing and a pub/sub layer.
 
+## SportScore feed
+
+The server requests SportScore's public cricket matches endpoint and caches the normalized summary for 60 seconds so site visits do not multiply upstream requests. The browser polls the local `/api/live-scores` endpoint once per minute. Provider data is displayed in its own score panel with visible attribution; it is not merged into the demo simulator's ball history because the free feed does not guarantee ball-by-ball updates for every match.
+
 ## Scoring and predictions
 
-Legal deliveries alone advance the innings over count. Wides are stored as illegal deliveries. Match totals are recomputed from persisted events. Predictions can target a future over, are rejected once a legal delivery in that over exists, and are unique per user/innings/over. At six legal balls, runs in that over determine the bucket and scores are awarded: 10 exact, 3 adjacent.
+Legal deliveries alone advance the innings over count. Wides are stored as illegal deliveries. Match totals are recomputed from persisted events. Predictions can target a future over, are rejected as soon as any delivery starts that over, and are unique per user/innings/over. At six legal balls, runs in that over determine the bucket and scores are awarded: 10 exact, 3 adjacent.
 
 ## Auth and AI boundaries
 
@@ -27,4 +33,5 @@ Passwords use Node scrypt with per-user random salts. JWT signatures use HMAC SH
 ## Trade-offs
 
 The dependency-free Node/SQLite implementation is simple to run and demo. It is not designed for horizontally scaled deployment or production-grade moderation/AI. A mounted persistent volume and one Railway replica are needed to keep SQLite data. Real match data ingestion is outside this demo's scope.
+
 
