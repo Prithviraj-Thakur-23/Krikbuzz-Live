@@ -4,10 +4,8 @@
 Browser (HTML/CSS/JS)
   | HTTP JSON + WebSocket /ws
 Node.js server (one process)
-  | built-in node:sqlite
-SQLite database (file; mount a Railway volume for persistence)
-  |
-  +-- SportScore REST API (server-side, shared 60-second cache)
+  |-- built-in node:sqlite --> SQLite database (persistent Railway volume)
+  `-- HTTPS JSON ----------> SportScore REST API (shared 60-second cache)
 ```
 
 ## Data model
@@ -32,6 +30,6 @@ Passwords use Node scrypt with per-user random salts. JWT signatures use HMAC SH
 
 ## Trade-offs
 
-The dependency-free Node/SQLite implementation is simple to run and demo. It is not designed for horizontally scaled deployment or production-grade moderation/AI. A mounted persistent volume and one Railway replica are needed to keep SQLite data. Real match data ingestion is outside this demo's scope.
+The dependency-free Node/SQLite implementation is simple to run and demo. It is not designed for horizontally scaled deployment or production-grade moderation/AI. A mounted persistent volume and one Railway replica are needed to keep SQLite data. The SportScore score panel is real provider data; the interactive ball feed remains a synthetic demo and is not driven by the provider.
 
 
