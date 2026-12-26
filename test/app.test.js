@@ -12,4 +12,25 @@ test('repairs synthetic demo extras and keeps innings wickets within ten',async 
 
 
 
+test('stops emitting balls after the second innings is all out',async t=>{
+  const {DatabaseSync}=require('node:sqlite');
+  const testPort=3900+Math.floor(Math.random()*400);
+  const testFile=path.join(__dirname,'complete-match-'+Date.now()+'-'+testPort+'.sqlite');
+  const db=new DatabaseSync(testFile);
+  db.exec('CREATE TABLE balls(match_id TEXT NOT NULL,seq INTEGER NOT NULL,innings INTEGER NOT NULL,over_no INTEGER NOT NULL,ball_no INTEGER NOT NULL,runs INTEGER NOT NULL,wickets INTEGER NOT NULL,extra TEXT,legal INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(match_id,seq))');
+  const insert=db.prepare('INSERT INTO balls VALUES(?,?,?,?,?,?,?,?,?,?)');
+  for(let innings=1;innings<=2;innings++)for(let ball=1;ball<=10;ball++)insert.run('demo',(innings-1)*10+ball,innings,Math.floor((ball-1)/6),(ball-1)%6+1,0,1,null,1,new Date().toISOString());
+  db.close();
+  const child=spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..'),env:{...process.env,PORT:String(testPort),DB_PATH:testFile,JWT_SECRET:'complete-match-key'},stdio:'ignore'});
+  t.after(()=>{child.kill();for(const suffix of ['', '-shm', '-wal'])try{fs.unlinkSync(testFile+suffix)}catch{}});
+  let ready=false;
+  for(let i=0;i<50;i++){try{if((await fetch(`http://localhost:${testPort}/api/health`)).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}
+  assert.ok(ready,'server starts');
+  const match=(await(await fetch(`http://localhost:${testPort}/api/matches`)).json())[0];
+  assert.equal(match.state,'complete');
+  assert.equal(match.innings,2);
+  await new Promise(r=>setTimeout(r,2600));
+  const balls=await(await fetch(`http://localhost:${testPort}/api/matches/demo/balls?since=0`)).json();
+  assert.equal(balls.length,20);
+});
 
