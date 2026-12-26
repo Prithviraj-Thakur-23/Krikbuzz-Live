@@ -22,8 +22,9 @@ Legal deliveries alone advance the innings over count. Wides are stored as illeg
 
 ## Auth and AI boundaries
 
-Passwords use Node scrypt with per-user random salts. JWT signatures use HMAC SHA-256 and an environment secret. Signup always assigns fan role; admin bootstrap only happens from environment variables. Commentary uses event fields and stored totals only and runs after the event broadcast. Ask the Match answers only score, wicket and over questions from SQLite-derived match state and explicitly declines unsupported questions. No external AI provider or key is used. Chat moderation currently uses a documented conservative word-list fallback and returns HTTP 422 for matching terms.
+Passwords use Node scrypt with per-user random salts. JWT signatures use HMAC SHA-256 and an environment secret. Signup always assigns fan role; admin bootstrap only happens from environment variables. Commentary uses event fields and stored totals only and runs after the event broadcast. Ask the Match answers only score, wicket and over questions from SQLite-derived match state and explicitly declines unsupported questions. An optional OpenAI-compatible chat-completions service can provide commentary and chat moderation when configured through private environment variables; requests have a short timeout and fall back locally. The deployed demo has no AI key configured, so it uses deterministic commentary and a conservative word-list moderation fallback that returns HTTP 422 for matching terms.
 
 ## Trade-offs
 
 The dependency-free Node/SQLite implementation is simple to run and demo. It is not designed for horizontally scaled deployment or production-grade moderation/AI. A mounted persistent volume and one Railway replica are needed to keep SQLite data. Real match data ingestion is outside this demo's scope.
+
