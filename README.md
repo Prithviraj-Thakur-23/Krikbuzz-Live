@@ -13,7 +13,7 @@ A responsive live cricket score and fan-engagement demo. It runs on Node.js 22+ 
 
 ## Demo and accounts
 
-Open the deployed URL and create an account. Admin users are bootstrapped on first startup when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in the hosting environment. No default credentials are committed. The admin-only `POST /api/matches/demo/simulate` requires a JWT for that admin user.
+Open the deployed URL and sign in with the demo admin: `admin@krikbuzz.test` / `KrikbuzzDemo!2026`. This is a public demo-only account and must be rotated before any real use. Fan accounts can also be created in the sign-in dialog. Admin users are bootstrapped on first startup from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the hosting environment; signup never grants admin. The admin-only `POST /api/matches/demo/simulate` requires a JWT for that admin user.
 
 ## API
 
@@ -45,3 +45,5 @@ Known limitations: SQLite is single-instance storage; use a persistent Railway v
 Run `npm test`. Results are recorded after local verification during this project task.
 
 Verified locally on 2026-12-27: `node --check server.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 1 test passed, 0 failed.
+
+
