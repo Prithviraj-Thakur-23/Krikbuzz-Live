@@ -44,7 +44,8 @@ Known limitations: the demo simulates a single innings and continues after ten w
 
 Run `npm test`. Results are recorded after local verification during this project task.
 
-Verified locally on 2026-12-27: `node --check server.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 2 integration tests passed, 0 failed. Coverage includes health, signup/login, role enforcement, prediction uniqueness, chat moderation/rate limits, grounded Q&A, two-client WebSocket delivery, ordered replay, reconnect sequence, and demo-data correction for extras and wicket caps.
+Verified locally on 2026-12-27: `node --check server.js`, `node --check scoring.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 4 tests passed, 0 failed. Coverage includes health, signup/login, role enforcement, prediction uniqueness and lock timing (including wides), exact/adjacent scoring, chat moderation/rate limits, grounded Q&A, two-client WebSocket delivery, ordered replay, reconnect sequence, and demo-data correction for extras and wicket caps.
+
 
 
 
