@@ -1,35 +1,34 @@
 # Architecture
 
 ```text
-Browser (HTML/CSS/JS)
+Browser (semantic HTML/CSS/JS)
   | HTTP JSON + WebSocket /ws
 Node.js server (one process)
-  |-- built-in node:sqlite --> SQLite database (persistent Railway volume)
-  `-- HTTPS JSON ----------> SportScore REST API (shared 60-second cache)
+  |-- node:sqlite --> SQLite on the persistent Railway /data volume
+  |-- HTTPS JSON --> SportScore (60-second shared cache)
+  `-- HTTPS JSON --> optional OpenAI-compatible chat completions (Groq is configured privately)
 ```
 
 ## Data model
 
-`users` stores unique email, display name, role, salt and scrypt password hash. `balls` stores the immutable sequence, innings, over, ball, runs, wickets, extras, legal-delivery flag and timestamp; `(match_id, seq)` is the primary key. `predictions` has a uniqueness constraint on `(user_id, innings, over_no)`. `chat` stores validated messages and timestamps. `commentary` stores asynchronous deterministic summaries by ball sequence.
+`users` stores unique email, display name, role, salt and scrypt password hash. Signup always assigns `fan`; the admin panel and simulator endpoint use the signed server role. `balls` stores sequence, innings, over, ball, runs, wickets, extras, legal-delivery flag and timestamp. `predictions` enforces one entry per user/innings/over. `chat` stores validated messages and timestamps. `commentary` stores generated commentary by sequence.
 
 ## Event and replay flow
 
-One guarded interval starts when the server starts. It writes each simulated delivery to SQLite before broadcasting a `type: ball` event. A connecting socket synchronously reads rows with `seq > since` in ascending order before the event loop can run the next simulator tick, then joins the same broadcast set. This keeps the single-process replay-to-live handoff ordered. Reconnect uses the client's last sequence. This design requires one server replica; multi-instance fan-out needs shared sequencing and a pub/sub layer.
+One guarded interval starts when the server starts. It inserts each simulated delivery before broadcasting it. A connecting socket reads persisted rows with `seq > since` in ascending order before joining the in-process broadcast set, preserving the replay-to-live order in the single-instance deployment. The frontend reconnects from its last sequence. A two-innings match stops after the second ten-wicket innings.
 
 ## SportScore feed
 
-The server requests SportScore's public cricket matches endpoint and caches the normalized summary for 60 seconds so site visits do not multiply upstream requests. The browser polls the local `/api/live-scores` endpoint once per minute. Provider data is displayed in its own score panel with visible attribution; it is not merged into the demo simulator's ball history because the free feed does not guarantee ball-by-ball updates for every match.
+The server fetches SportScore's cricket match summaries and caches the normalized response for 60 seconds. The browser polls the local endpoint once a minute. Provider data has visible attribution and stays separate from the synthetic delivery history because the free feed does not guarantee ball-by-ball coverage.
 
-## Scoring and predictions
+## AI boundaries
 
-Legal deliveries alone advance the innings over count. Wides are stored as illegal deliveries. Match totals are recomputed from persisted events. Predictions can target a future over, are rejected as soon as any delivery starts that over, and are unique per user/innings/over. At six legal balls, runs in that over determine the bucket and scores are awarded: 10 exact, 3 adjacent.
+Groq is called through its OpenAI-compatible chat-completions API using private Railway variables. Commentary receives only the delivery and stored score; chat moderation requests a block/allow verdict. Requests have a six-second timeout. If variables are missing or the provider fails, deterministic commentary and a conservative abusive-term fallback apply. Ask the Match remains rule-based over stored data and declines unsupported questions. No API key is in source control. The production app has the provider configured, but a live AI response has not been confirmed with a production chat write.
 
-## Auth and AI boundaries
+## Scaling path
 
-Passwords use Node scrypt with per-user random salts. JWT signatures use HMAC SHA-256 and an environment secret. Signup always assigns fan role; admin bootstrap only happens from environment variables. Commentary uses event fields and stored totals only and runs after the event broadcast. Ask the Match answers only score, wicket and over questions from SQLite-derived match state and explicitly declines unsupported questions. An optional OpenAI-compatible chat-completions service can provide commentary and chat moderation when configured through private environment variables; requests have a short timeout and fall back locally. The deployed demo has no AI key configured, so it uses deterministic commentary and a conservative word-list moderation fallback that returns HTTP 422 for matching terms.
+The current database adapter is SQLite-specific. Adding replicas requires a PostgreSQL-backed persistence layer for users, deliveries, predictions, chat, and commentary. WebSocket broadcasts also need a shared Redis pub/sub channel, and simulator ownership must be coordinated so multiple replicas do not each produce deliveries. Railway currently has no PostgreSQL or Redis service attached. Provisioning and the persistence-layer migration are pending a cost/plan decision; simply increasing replicas would be unsafe.
 
-## Trade-offs
+## Accessibility and coverage
 
-The dependency-free Node/SQLite implementation is simple to run and demo. It is not designed for horizontally scaled deployment or production-grade moderation/AI. A mounted persistent volume and one Railway replica are needed to keep SQLite data. The SportScore score panel is real provider data; the interactive ball feed remains a synthetic demo and is not driven by the provider.
-
-
+The UI includes a skip link, visible keyboard focus, labelled controls/dialog, `aria-pressed` prediction choices, and polite live status messages. Automated tests cover API authorization and fan/admin roles, scoring, replay, moderation, migrations and match completion. A full screen-reader audit and complete browser test of all user journeys are still pending.

@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
@@ -36,8 +37,9 @@ test('prediction locks when an over starts with an illegal delivery', async t =>
     env: { ...process.env, PORT: String(port), DB_PATH: file, JWT_SECRET: 'prediction-test-key' },
     stdio: 'ignore'
   });
-  t.after(() => {
+  t.after(async () => {
     child.kill();
+    await once(child, 'exit');
     for (const suffix of ['', '-shm', '-wal']) try { fs.unlinkSync(file + suffix); } catch {}
   });
 
@@ -68,4 +70,3 @@ test('prediction locks when an over starts with an illegal delivery', async t =>
   });
   assert.equal(prediction.status, 409, 'a wide starts and locks the over too');
 });
-

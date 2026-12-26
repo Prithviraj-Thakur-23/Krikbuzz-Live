@@ -5,6 +5,7 @@ let predictionInnings = 1;
 let socket;
 let reconnect = 800;
 let token = localStorage.getItem('kb-token');
+let role = null;
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -12,7 +13,9 @@ async function api(url, opts = {}) {
   const headers = {'content-type':'application/json', ...(opts.headers || {})};
   if (token) headers.authorization = `Bearer ${token}`;
   const response = await fetch(url, {...opts, headers});
-  const data = await response.json();
+  let data;
+  try { data = await response.json(); }
+  catch { throw Error(`Service returned HTTP ${response.status}`); }
   if (!response.ok) throw Error(data.error || 'Request failed');
   return data;
 }
@@ -32,11 +35,14 @@ async function refreshRealScores() {
 
 function showScore(score) {
   predictionInnings = score.innings || 1;
-  $('#inningsLabel').textContent = score.state === 'complete' ? 'MATCH COMPLETE' : `${predictionInnings}${predictionInnings === 1 ? 'ST' : 'ND'} INNINGS`;
+  const complete = score.state === 'complete';
+  $('#inningsLabel').textContent = complete ? 'MATCH COMPLETE' : `${predictionInnings}${predictionInnings === 1 ? 'ST' : 'ND'} INNINGS`;
+  $('#liveLabel').textContent = complete ? 'MATCH COMPLETE' : 'LIVE MATCH';
+  $('#liveStatus').classList.toggle('completed', complete);
   $('#score').textContent = `${score.runs}/${score.wickets}`;
   $('#overs').textContent = score.overs;
   $('#rr').textContent = Number(score.runRate).toFixed(2);
-  $('#predict').disabled = score.state === 'complete';
+  $('#predict').disabled = complete;
 }
 function paint(ball) {
   last = Math.max(last, ball.seq);
@@ -90,7 +96,21 @@ function connect() {
   };
 }
 
-$('#loginOpen').onclick = () => $('#auth').showModal();
+function updateSession(user) {
+  role = user?.role || null;
+  $('#loginOpen').textContent = user?.name || 'Sign in';
+  $('#loginOpen').setAttribute('aria-label', user ? `${user.name}, sign out` : 'Sign in');
+  $('#adminPanel').hidden = role !== 'admin';
+}
+async function restoreSession() {
+  if (!token) return updateSession(null);
+  try { updateSession(await api('/api/auth/me')); }
+  catch { localStorage.removeItem('kb-token'); token = null; updateSession(null); }
+}
+$('#loginOpen').onclick = () => {
+  if (token) { localStorage.removeItem('kb-token'); token = null; updateSession(null); }
+  else $('#auth').showModal();
+};
 $('#close').onclick = () => $('#auth').close();
 $('#signup').onclick = async () => authAction('signup');
 $('#login').onclick = event => { event.preventDefault(); authAction('login'); };
@@ -99,7 +119,7 @@ async function authAction(mode) {
     const data = await api(`/api/auth/${mode}`, {method:'POST', body:JSON.stringify({email:$('#email').value, password:$('#password').value, name:$('#name').value})});
     token = data.token;
     localStorage.setItem('kb-token', token);
-    $('#loginOpen').textContent = data.user.name;
+    updateSession(data.user);
     $('#auth').close();
   } catch (error) { $('#authMessage').textContent = error.message; }
 }
@@ -111,16 +131,16 @@ document.querySelectorAll('[data-bucket]').forEach(button => button.onclick = ()
   });
 });
 $('#predict').onclick = async () => {
-  if (!selected) return alert('Choose a run bucket first.');
+  if (!selected) { $('#predictionMessage').textContent = 'Choose a run bucket first.'; return; }
   try {
     await api('/api/matches/demo/predictions', {method:'POST', body:JSON.stringify({innings:predictionInnings, over:predictionOver, bucket:selected})});
-    alert('Prediction submitted.');
-  } catch (error) { alert(error.message); }
+    $('#predictionMessage').textContent = 'Prediction submitted.';
+  } catch (error) { $('#predictionMessage').textContent = error.message; }
 };
 $('#chatForm').onsubmit = async event => {
   event.preventDefault();
-  try { await api('/api/matches/demo/chat', {method:'POST', body:JSON.stringify({text:$('#chatText').value})}); $('#chatText').value = ''; }
-  catch (error) { alert(error.message); }
+  try { await api('/api/matches/demo/chat', {method:'POST', body:JSON.stringify({text:$('#chatText').value})}); $('#chatText').value = ''; $('#chatMessage').textContent = 'Message sent.'; }
+  catch (error) { $('#chatMessage').textContent = error.message; }
 };
 $('#askForm').onsubmit = async event => {
   event.preventDefault();
@@ -128,8 +148,13 @@ $('#askForm').onsubmit = async event => {
   try { $('#answer').textContent = (await api('/api/matches/demo/ask', {method:'POST', body:JSON.stringify({question:$('#question').value})})).answer; }
   catch (error) { $('#answer').textContent = error.message; }
 };
+$('#simulateBall').onclick = async () => {
+  $('#adminMessage').textContent = 'Sending admin simulation request…';
+  try { await api('/api/matches/demo/simulate', {method:'POST', body:'{}'}); $('#adminMessage').textContent = 'One demo delivery was requested.'; }
+  catch (error) { $('#adminMessage').textContent = error.message; }
+};
+restoreSession();
 refresh().then(connect);
 refreshRealScores();
 setInterval(refresh, 8000);
 setInterval(refreshRealScores, 60000);
-
