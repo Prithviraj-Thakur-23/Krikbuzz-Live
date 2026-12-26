@@ -45,7 +45,7 @@ Known limitations: SportScore has no push feed and its free data does not includ
 
 Run `npm test`. Results are recorded after local verification during this project task.
 
-Verified locally on 2026-12-27: `node --check server.js`, `node --check scoring.js`, `node --check sportscore.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 6 tests passed, 0 failed. Coverage includes health, auth, role enforcement, prediction uniqueness and lock timing, prediction scoring, moderation/rate limits, grounded Q&A, multi-client WebSocket delivery and replay, demo-data migration, and SportScore feed normalization.
+Verified locally on 2026-12-27: `node --check server.js`, `node --check scoring.js`, `node --check sportscore.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 7 tests passed, 0 failed. Coverage includes health, auth, role enforcement, prediction uniqueness and lock timing, prediction scoring, moderation/rate limits, grounded Q&A, multi-client WebSocket delivery and replay, demo-data migration, and SportScore feed normalization.
 
 
 
