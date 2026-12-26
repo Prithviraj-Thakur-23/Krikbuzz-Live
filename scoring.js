@@ -12,5 +12,20 @@ function predictionPoints(predicted, actual) {
   return predictedIndex === actualIndex ? 10 : Math.abs(predictedIndex - actualIndex) === 1 ? 3 : 0;
 }
 
-module.exports = { predictionBucket, predictionPoints };
+function scoreCompletedOver(db, innings, over, runs) {
+  const actual = predictionBucket(runs);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const predictions = db.prepare('SELECT id,bucket FROM predictions WHERE innings=? AND over_no=?').all(innings, over);
+    const update = db.prepare('UPDATE predictions SET points=? WHERE id=?');
+    for (const prediction of predictions) update.run(predictionPoints(prediction.bucket, actual), prediction.id);
+    db.exec('COMMIT');
+    return predictions.length;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+module.exports = { predictionBucket, predictionPoints, scoreCompletedOver };
 
