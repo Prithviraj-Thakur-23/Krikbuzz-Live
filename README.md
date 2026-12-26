@@ -21,6 +21,7 @@ Open the deployed URL and create a fan account in the sign-in dialog. Signup nev
 - `POST /api/auth/signup` `{email,password,name}`
 - `POST /api/auth/login` `{email,password}`
 - `GET /api/matches`
+- `GET /api/live-scores` (SportScore feed, cached for 60 seconds)
 - `GET /api/matches/demo/balls?since=0`
 - `POST /api/matches/demo/predictions` `{innings,over,bucket}` (bearer token)
 - `GET /api/matches/demo/leaderboard`
@@ -36,15 +37,15 @@ Run `npm start`; Railway can detect Node.js from `package.json`. Set `JWT_SECRET
 
 ## Feature status and limitations
 
-Implemented: live demo simulator, persisted ordered ball events, replayable WebSocket updates, responsive score/feed UI, salted password hashing and JWTs, server-enforced fan/admin roles, over predictions and scoring, leaderboard, chat rate limits and moderation fallback, stored-data Ask the Match, optional AI-provider integration with timeout fallback, and asynchronous commentary. The demo simulator models wides, no-balls, byes, and leg-byes, and caps wickets at ten.
+Implemented: live demo simulator, persisted ordered ball events, replayable WebSocket updates, responsive score/feed UI, salted password hashing and JWTs, server-enforced fan/admin roles, over predictions and scoring, leaderboard, chat rate limits and moderation fallback, stored-data Ask the Match, optional AI-provider integration with timeout fallback, and asynchronous commentary. A separate real-score panel reads SportScore's public cricket match feed, caches it for 60 seconds, and includes the required visible attribution. The demo simulator remains separate and models wides, no-balls, byes, and leg-byes while capping wickets at ten.
 
-Known limitations: the demo simulates a single innings and continues after ten wickets so its feed stays live; it does not model a real match feed. SQLite is single-instance storage and needs a persistent volume plus one replica. The deployed app has no AI provider key, so it uses deterministic commentary and a conservative word-list moderation fallback. Mobile assistive-technology audits are not included.
+Known limitations: SportScore has no push feed and its free data does not include ball-by-ball coverage for every match; the panel is a score summary and does not replace the simulated ball feed. SportScore documents roughly 10,000 requests per 24 hours per IP, 60-second edge caching, and no uptime guarantee. The demo simulator is a single innings and keeps emitting demo events after ten wickets. SQLite is single-instance storage and needs a persistent volume plus one replica. The deployed app has no AI provider key, so it uses deterministic commentary and a conservative word-list moderation fallback. Mobile assistive-technology audits are not included.
 
 ## Test log
 
 Run `npm test`. Results are recorded after local verification during this project task.
 
-Verified locally on 2026-12-27: `node --check server.js`, `node --check scoring.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 4 tests passed, 0 failed. Coverage includes health, signup/login, role enforcement, prediction uniqueness and lock timing (including wides), exact/adjacent scoring, chat moderation/rate limits, grounded Q&A, two-client WebSocket delivery, ordered replay, reconnect sequence, and demo-data correction for extras and wicket caps.
+Verified locally on 2026-12-27: `node --check server.js`, `node --check scoring.js`, `node --check sportscore.js`, `node --check public/app.js`, and `npm test` all passed. Node test runner: 6 tests passed, 0 failed. Coverage includes health, auth, role enforcement, prediction uniqueness and lock timing, prediction scoring, moderation/rate limits, grounded Q&A, multi-client WebSocket delivery and replay, demo-data migration, and SportScore feed normalization.
 
 
 
