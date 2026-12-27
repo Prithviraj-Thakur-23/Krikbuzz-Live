@@ -134,7 +134,7 @@ test('stops emitting balls after the second innings is all out', async t => {
   const insert = db.prepare('INSERT INTO balls VALUES(?,?,?,?,?,?,?,?,?,?)');
   for (let innings = 1; innings <= 2; innings++) for (let ball = 1; ball <= 10; ball++) insert.run('demo',(innings-1)*10+ball,innings,Math.floor((ball-1)/6),(ball-1)%6+1,0,1,null,1,new Date().toISOString());
   db.close();
-  const child = launch(testPort, testFile);
+  const child = launch(testPort, testFile, {ADMIN_EMAIL:'admin@example.test', ADMIN_PASSWORD:'secure-admin-password'});
   t.after(() => cleanup(child, testFile));
   await waitForServer(testPort);
   const match = (await (await fetch(`http://localhost:${testPort}/api/matches`)).json())[0];
@@ -143,6 +143,16 @@ test('stops emitting balls after the second innings is all out', async t => {
   await sleep(2600);
   const balls = await (await fetch(`http://localhost:${testPort}/api/matches/demo/balls?since=0`)).json();
   assert.equal(balls.length, 20);
+  const login = await jsonRequest(`http://localhost:${testPort}/api/auth/login`, 'POST', null, {email:'admin@example.test',password:'secure-admin-password'});
+  const admin = await login.json();
+  const restarted = await jsonRequest(`http://localhost:${testPort}/api/matches/demo/simulate`, 'POST', admin.token, {});
+  assert.equal(restarted.status, 202);
+  assert.equal((await restarted.json()).restarted, true);
+  const freshMatch = (await (await fetch(`http://localhost:${testPort}/api/matches`)).json())[0];
+  assert.equal(freshMatch.state, 'live');
+  const freshBalls = await (await fetch(`http://localhost:${testPort}/api/matches/demo/balls?since=20`)).json();
+  assert.equal(freshBalls.length, 1);
+  assert.ok(freshBalls[0].seq > 20);
 });
 
 
