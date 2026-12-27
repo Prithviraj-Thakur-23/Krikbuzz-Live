@@ -23,7 +23,7 @@ The automated suite covers health, fan/admin roles, predictions, chat limits and
 - Synthetic demo match with first and second innings, ten-wicket caps, per-innings scorecards, and a completed state.
 - Live/upcoming score summaries from SportScore, with attribution. These summaries are separate from the synthetic ball feed.
 - Fan signup/login, run predictions, leaderboard, moderated chat, and questions grounded in stored match data.
-- Role-gated admin panel for requesting one simulated delivery while a demo match is active.
+- Role-gated admin panel for requesting a simulated delivery and restarting a completed demo match.
 - Keyboard-friendly controls, visible focus, a skip link, labelled sign-in dialog, and live status feedback.
 - Groq chat completions when configured; deterministic commentary and conservative word-list moderation remain available as fallbacks.
 
@@ -46,7 +46,7 @@ Signup always creates a fan. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` as private R
 
 ## Operations and limits
 
-The demo has two synthetic innings. Each ends at ten wickets; the second innings ends the match and stops the simulator. A completed match does not automatically restart.
+The demo has two synthetic innings. Each ends at ten wickets; the second innings ends the match and stops the simulator. An admin can start a fresh demo from the control panel; the previous delivery history is archived and the demo prediction leaderboard is cleared. Delivery sequence numbers continue increasing across restarts.
 
 SportScore has no push feed and its free data does not guarantee ball-by-ball coverage for every match. The panel is a score summary, not a real delivery feed, and refreshes about once a minute.
 

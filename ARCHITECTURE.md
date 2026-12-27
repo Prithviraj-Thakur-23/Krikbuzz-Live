@@ -15,7 +15,7 @@ Node.js server (one process)
 
 ## Event and replay flow
 
-One guarded interval starts when the server starts. It inserts each simulated delivery before broadcasting it. A connecting socket reads persisted rows with `seq > since` in ascending order before joining the in-process broadcast set, preserving the replay-to-live order in the single-instance deployment. The frontend reconnects from its last sequence. A two-innings match stops after the second ten-wicket innings.
+One guarded interval starts when the server starts. It inserts each simulated delivery before broadcasting it. A connecting socket reads persisted rows with `seq > since` in ascending order before joining the in-process broadcast set, preserving the replay-to-live order in the single-instance deployment. The frontend reconnects from its last sequence. A two-innings match stops after the second ten-wicket innings. An admin can archive a completed match and start a fresh demo; the sequence counter remains monotonic and the demo prediction rows are cleared.
 
 ## SportScore feed
 
